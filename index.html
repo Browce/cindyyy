@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>To Cindy: 罪人忏悔录</title>
+    <style>
+        /* 核心布局 */
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+        body { margin: 0; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; touch-action: manipulation; }
+        
+        .slide-container {
+            width: 90%; max-width: 600px; min-height: 75vh; background-color: #fff; position: absolute;
+            flex-direction: column; align-items: center; justify-content: center; padding: 40px 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15); border-radius: 24px; text-align: center;
+            opacity: 0; pointer-events: none; transform: scale(0.95) translateY(20px);
+        }
+        .active { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); z-index: 10; display: flex; }
+
+        /* 元素样式 */
+        h1 { font-size: 38px; color: #1e293b; margin: 0; line-height: 1.3; }
+        .slide-title { font-size: 26px; margin-bottom: 20px; color: #0f172a; font-weight: 800; }
+        p { font-size: 17px; color: #475569; line-height: 1.6; margin-bottom: 10px; }
+
+        /* 交互按钮 */
+        .button-group { display: flex; flex-direction: column; gap: 15px; margin-top: 30px; width: 100%; }
+        .row-buttons { display: flex; flex-direction: row; gap: 15px; width: 100%; }
+        .btn {
+            padding: 16px 30px; border-radius: 16px; border: none; font-size: 18px; font-weight: 900;
+            cursor: pointer; color: #fff; box-shadow: 0 8px 15px rgba(0,0,0,0.1); width: 100%; letter-spacing: 1px;
+            -webkit-tap-highlight-color: transparent; /* 去除手机点击的黑影 */
+        }
+        .btn:active { transform: scale(0.96); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-start { background-color: #1e293b; }
+        .btn-slap { background-color: #bc84ee; color: #fff; }
+        .btn-kick { background-color: #ff823a; color: #fff; }
+        .btn-letter { background-color: #38bdf8; color: #fff; }
+        .btn-love { background-color: #10b981; color: #fff; }
+
+        /* 纯 CSS Emoji 动画区 */
+        .emoji-stage { font-size: 80px; height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; text-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        
+        .hand { display: inline-block; animation: slap 0.5s ease-in-out infinite alternate; transform-origin: bottom right; }
+        .face { display: inline-block; animation: shake 0.5s ease-in-out infinite; }
+        @keyframes slap { 0% { transform: rotate(0deg); } 100% { transform: rotate(-45deg) translateX(-20px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(10px); } 75% { transform: translateX(-10px); } }
+
+        .foot { display: inline-block; animation: kick 0.6s ease-in-out infinite alternate; }
+        .fly { display: inline-block; animation: flyaway 0.6s ease-in-out infinite alternate; }
+        @keyframes kick { 0% { transform: translateX(-20px) rotate(-20deg); } 100% { transform: translateX(20px) rotate(0deg); } }
+        @keyframes flyaway { 0% { transform: translateX(0) rotate(0); } 100% { transform: translateX(40px) rotate(45deg); opacity: 0.5; } }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+        /* 终端进度条样式 */
+        .terminal { background-color: #0f172a; color: #10b981; width: 100%; border-radius: 16px; padding: 30px; text-align: left; font-family: monospace; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+        .progress-track { width: 100%; height: 20px; background: #334155; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+        .progress-fill { width: 0%; height: 100%; background: #10b981; transition: width 0.2s linear; }
+
+        /* 检讨书样式 */
+        .letter-box { background: #f8fafc; border: 2px dashed #cbd5e1; padding: 20px; border-radius: 16px; text-align: left; font-size: 15px; color: #334155; line-height: 1.8; margin-bottom: 20px; box-shadow: inset 0 4px 6px rgba(0,0,0,0.05); }
+
+        /* 逃跑按钮专属样式 */
+        .yes-no-group { display: flex; gap: 30px; justify-content: center; align-items: center; width: 100%; margin-top: 20px; }
+        #btn-no { transition: left 0.2s ease-out, top 0.2s ease-out; position: absolute; z-index: 999; }
+
+        /* =========================================
+           📱 移动端专属适配 (针对屏幕宽度小于 480px 的手机)
+           ========================================= */
+        @media (max-width: 480px) {
+            .slide-container { padding: 30px 20px; width: 95%; min-height: 80vh; }
+            h1 { font-size: 30px; }
+            .slide-title { font-size: 22px; }
+            p { font-size: 15px; }
+            .emoji-stage { font-size: 60px; height: 90px; }
+            .btn { padding: 14px 20px; font-size: 16px; }
+            
+            /* 手机上为了防误触，并排的按钮会自动变成上下排列 */
+            .row-buttons { flex-direction: column; gap: 12px; }
+            
+            /* 最后一页的两个按钮在手机上稍微缩小，确保放得下 */
+            .yes-no-group { gap: 15px; }
+            .yes-no-group .btn { width: 120px !important; }
+            
+            .terminal { padding: 20px; }
+            .letter-box { font-size: 14px; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container active" id="slide-home" style="background-color: #dcfd8b;">
+        <div class="emoji-stage" style="font-size: 60px;">🙇‍♂️</div>
+        <h1>To Cindy<br><span style="font-size: 24px; color: #475569;">刘胜楠专属罪人忏悔录</span></h1>
+        <p style="margin-top: 20px; font-weight: bold;">我知道错了，我真的知道错了！</p>
+        <button class="btn btn-start" style="margin-top: 40px;" onclick="startDiagnostic()">⚡ 启动系统自检程序</button>
+    </div>
+
+    <div class="slide-container" id="slide-loading" style="background-color: #1e293b;">
+        <div class="terminal">
+            <h2 style="color: #10b981; margin-top: 0; font-size: 20px;">> System_Diagnostic.exe</h2>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+            <p id="loading-text" style="color: #64748b; font-size: 13px;">[+] 正在建立水声通信链路...</p>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-menu">
+        <h2 class="slide-title">请大人选择制裁方式</h2>
+        <p>每一项惩罚，我都甘之如饴</p>
+        <div class="button-group">
+            <button class="btn btn-slap" onclick="showSlide('slide-slap')">🖐️ 狠狠扇我一巴掌</button>
+            <button class="btn btn-kick" onclick="showSlide('slide-kick')">🦶 无情地踹我一脚</button>
+            <button class="btn btn-letter" onclick="showSlide('slide-letter')">📃 听我念检讨</button>
+            <button class="btn btn-love" onclick="showSlide('slide-forgive')">🥰 算了，原谅你吧</button>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-slap">
+        <div class="emoji-stage">
+            <span class="hand">🖐️</span>
+            <span class="face">🤕</span>
+        </div>
+        <h2 class="slide-title">啪！好清脆的声音...</h2>
+        <p>这一巴掌直接把我的智商打高了 50 个点。<br>大人，您手疼吗？</p>
+        <div class="row-buttons">
+            <button class="btn btn-slap" onclick="showSlide('slide-menu')">再扇一巴掌</button>
+            <button class="btn btn-start" onclick="showSlide('slide-menu')">扇够了</button>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-kick">
+        <div class="emoji-stage">
+            <span class="foot">🦶</span>
+            <span class="fly">😵</span>
+        </div>
+        <h2 class="slide-title">哎哟！飞出地球了！</h2>
+        <p>物理学不存在了，我已经突破了第一宇宙速度。<br>只要您开心，变流星我也愿意！</p>
+        <div class="row-buttons">
+            <button class="btn btn-kick" onclick="showSlide('slide-menu')">再踹一脚</button>
+            <button class="btn btn-start" onclick="showSlide('slide-menu')">踹够了</button>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-letter">
+        <h2 class="slide-title">📃 信通专属反思报告</h2>
+        <div class="letter-box">
+            尊敬的 Cindy 大人：<br><br>
+            经过深刻复盘，我发现我的情商比复杂水声信道里的多径效应还要混乱，竟然完全丢失了你的直达波信号，没能及时察觉你的情绪变化。<br><br>
+            我这次犯的错误，导致的通信误差简直比没做声速剖面校准的USBL还要离谱，直接把你在我心里的定位坐标漂移到了菲律宾海域！<br><br>
+            看到你不理我，我的心跳频率瞬间衰减，简直比被LBL海底应答器拒收还要绝望。<br><br>
+            为了将功补过，我愿意化身为一枚深水炸弹，去把小韩炸上天！
+        </div>
+        <div class="row-buttons">
+            <button class="btn btn-letter" onclick="showSlide('slide-menu')">再念一遍</button>
+            <button class="btn btn-start" onclick="showSlide('slide-menu')">退下吧</button>
+        </div>
+    </div>
+
+    <div class="slide-container" id="slide-forgive" style="background-color: #fff9f0; position: relative;">
+        <div class="emoji-stage" style="font-size: 80px; margin-bottom: 10px;">🥺</div>
+        <h2 class="slide-title" style="color: #e11d48; margin-bottom: 30px;">真的原谅我了吗？</h2>
+        
+        <div id="kouling" style="display:none;">我真的原谅刘胜楠了嘿嘿</div>
+
+        <div class="yes-no-group">
+            <button class="btn btn-love" style="width: 150px; animation: pulse 2s infinite;" onclick="jumpToAlipay()">是</button>
+            
+            <button class="btn btn-start" id="btn-no" style="width: 150px; background-color: #64748b;" onmouseover="dodgeButton(event)" ontouchstart="dodgeButton(event)">否</button>
+        </div>
+    </div>
+
+    <script>
+        // 切换页面逻辑
+        function showSlide(slideId) {
+            document.querySelectorAll('.slide-container').forEach(s => s.classList.remove('active'));
+            document.getElementById(slideId).classList.add('active');
+            
+            // 如果进入最后一页，重置一下逃跑按钮的初始位置
+            if(slideId === 'slide-forgive') {
+                let btnNo = document.getElementById('btn-no');
+                btnNo.style.position = 'relative';
+                btnNo.style.left = '0px';
+                btnNo.style.top = '0px';
+            }
+        }
+
+        // 黑客帝国加载条动画
+        function startDiagnostic() {
+            showSlide('slide-loading');
+            let bar = document.getElementById('progress-bar');
+            let text = document.getElementById('loading-text');
+            let width = 0;
+            
+            let interval = setInterval(() => {
+                width += Math.random() * 15;
+                if (width > 100) width = 100;
+                bar.style.width = width + '%';
+                
+                if (width > 20 && width < 50) text.innerText = "[!] 正在解算刘胜楠的情绪声速剖面...";
+                if (width >= 50 && width < 85) text.innerText = "[!] 警告：USBL定位失败，测得大人怒气值爆表...";
+                if (width >= 85) text.innerText = "[+] 正在向目标【小韩】发射声呐鱼雷打击...";
+                
+                if (width === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        showSlide('slide-menu');
+                    }, 800);
+                }
+            }, 300);
+        }
+
+        // 核心：让最后一页的【否】按钮在手机/电脑上都能完美逃跑
+        function dodgeButton(e) {
+            // 在手机端，如果手指碰到按钮，强行阻止默认的点击事件
+            if(e && e.type === 'touchstart') {
+                e.preventDefault();
+            }
+
+            let btn = document.getElementById('btn-no');
+            let container = document.getElementById('slide-forgive');
+            
+            btn.style.position = 'absolute';
+            
+            // 考虑手机屏幕可能比较小，严格计算安全移动范围
+            let maxX = container.clientWidth - btn.clientWidth - 20;
+            let maxY = container.clientHeight - btn.clientHeight - 20;
+            
+            let randomX = Math.max(10, Math.floor(Math.random() * maxX));
+            let randomY = Math.max(10, Math.floor(Math.random() * maxY));
+            
+            btn.style.left = randomX + 'px';
+            btn.style.top = randomY + 'px';
+        }
+
+        // 核心跳转支付宝逻辑
+        function jumpToAlipay() {
+            var text = document.getElementById("kouling").innerText;
+            var tempInput = document.createElement("input");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            
+            alert("✅ 感谢大人宽宏大量！\n\n为您准备了一点小小的心意，\n即将唤醒支付宝，请查收...");
+            window.location.href = "alipays://platformapi/startapp?appId=20000001";
+        }
+    </script>
+</body>
+</html>
